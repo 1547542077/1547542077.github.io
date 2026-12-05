@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文献缺口与选题助手 · 交互原型（演示版）</title>
+<style>
+  :root{
+    --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb; --bg:#f9fafb;
+    --accent:#1d4ed8; --accent-weak:#dbeafe; --ok:#059669; --ok-weak:#d1fae5;
+    --warn:#d97706; --warn-weak:#fef3c7; --err:#dc2626; --err-weak:#fee2e2;
+    --demo:#9ca3af; --demo-weak:#f3f4f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+  .page{display:none}
+  .page.active{display:block}
+  header.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:20px}
+  .logo{font-weight:700;font-size:18px}
+  .chip{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--demo-weak);color:var(--demo);border:1px dashed var(--demo)}
+  h1{font-size:24px;margin-bottom:8px}
+  h2{font-size:18px;margin:28px 0 12px}
+  h3{font-size:15px;margin:16px 0 8px}
+  p{color:var(--sub);margin-bottom:10px;font-size:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+  .btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:14px;cursor:pointer;text-decoration:none}
+  .btn:hover{opacity:.9}
+  .btn.ghost{background:#fff;color:var(--accent)}
+  .btn.ghost:hover{background:var(--accent-weak)}
+  .btn:disabled{background:var(--demo-weak);color:var(--demo);border-color:var(--line);cursor:not-allowed}
+  .btn.small{padding:5px 12px;font-size:13px}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;margin-left:8px;vertical-align:middle}
+  .tag.demo{background:var(--demo-weak);color:var(--demo);border:1px dashed var(--demo)}
+  .tag.ok{background:var(--ok-weak);color:var(--ok)}
+  .tag.warn{background:var(--warn-weak);color:var(--warn)}
+  .tag.err{background:var(--err-weak);color:var(--err)}
+  .notice{border-left:4px solid var(--warn);background:var(--warn-weak);padding:10px 14px;border-radius:6px;font-size:13px;margin:10px 0}
+  .notice.demo{border-left-color:var(--demo);background:var(--demo-weak)}
+  .muted{color:var(--sub);font-size:13px}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--bg);font-weight:600}
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px}
+  .list-item.failed{background:var(--warn-weak);border-color:var(--warn)}
+  textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;font-family:inherit}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .progress{height:10px;background:var(--demo-weak);border-radius:999px;overflow:hidden;margin:10px 0}
+  .progress>div{height:100%;background:var(--accent);width:0;transition:width .3s}
+  .step{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}
+  .step .dot{width:18px;height:18px;border-radius:50%;flex:0 0 18px;margin-top:3px;border:2px solid var(--demo);background:#fff}
+  .step.done .dot{background:var(--ok);border-color:var(--ok)}
+  .step.fail .dot{background:var(--warn);border-color:var(--warn)}
+  .step.active .dot{border-color:var(--accent);background:var(--accent-weak)}
+  .gap{border:1px solid var(--line);border-radius:8px;margin:10px 0}
+  .gap-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;font-size:14px;font-weight:600}
+  .gap-body{display:none;padding:4px 14px 12px;border-top:1px solid var(--line);font-size:13px}
+  .gap.open .gap-body{display:block}
+  .copy-note{font-size:12px;color:var(--ok);margin-left:10px}
+  .cite{color:var(--accent);font-weight:600;font-size:13px}
+  .foot{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--demo)}
+  .kbd{font-family:Consolas,monospace;background:var(--demo-weak);padding:1px 6px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">文献缺口与选题助手</div>
+    <div><span class="chip">交互原型 · 演示版</span></div>
+  </header>
+
+  <!-- ================= 首页 ================= -->
+  <section id="page-home" class="page active">
+    <h1>把一批文献，变成带证据的选题报告</h1>
+    <p>上传一批文献（20–50 篇），得到四部分中文报告：研究主题地图、研究缺口清单（附涉及/未涉及证据）、3–5 条选题建议、研究设计建议。结论均可回溯到具体文献。</p>
+    <div class="card">
+      <h3>使用方式（正式版）</h3>
+      <p>① 双击启动脚本，浏览器自动打开本页面（本机运行，无需注册）<br>
+         ② 上传文字版 PDF 或粘贴文本<br>
+         ③ 等待分析（解析 → 逐篇提取 → 合成报告）<br>
+         ④ 阅读报告，展开证据逐条核查，复制选题段进开题报告</p>
+      <p class="muted">隐私：文献只存在本机，仅发送第三方大模型 API 做分析（已确认允许）。本工具不联网检索、不自动补充文献，结论仅基于您提供的这批文献。</p>
+      <div class="row">
+        <button class="btn" onclick="go('page-upload')">开始使用</button>
+        <button class="btn ghost" onclick="fillDemoFiles();go('page-upload')">用演示文献开始</button>
+        <button class="btn ghost" onclick="setRepCount('demo');go('page-report')">预览示例报告</button>
+      </div>
+      <p class="muted" style="margin-top:10px">「预览示例报告」查看完整演示数据；「用演示文献开始」体验上传→分析全流程。</p>
+    </div>
+    <div class="notice demo">演示版说明：本原型所有页面均为界面演示，不解析任何文件正文；未实现功能已统一标注「演示版，未实现」。</div>
+  </section>
+
+  <!-- ================= 上传页 ================= -->
+  <section id="page-upload" class="page">
+    <h2>第 1 步：提供一批文献</h2>
+    <div class="card">
+      <p><strong>该放什么？</strong>与你的研究方向相关的 20–50 篇文献（学位论文开题建议 ≥20 篇）。可上传文字版 PDF，或直接粘贴论文标题＋摘要文本。可从知网/Google Scholar 导出后上传。</p>
+      <div class="row">
+        <button class="btn" id="btnPick" onclick="document.getElementById('fileInput').click()">选择文件（仅列清单）</button>
+        <input type="file" id="fileInput" multiple accept=".pdf,.txt" style="display:none" onchange="onFilesPicked(this)">
+        <span class="muted">支持 .pdf / .txt，可多选</span>
+      </div>
+      <div id="fileList" style="margin-top:10px"></div>
+      <div class="notice demo" id="parseNote" style="display:none">演示版，正文解析将在 MVP 阶段实现：本原型只显示您选择的文件清单，不会读取或解析文件内容。</div>
+
+      <h3>或者粘贴文本</h3>
+      <textarea id="pasteText" placeholder="粘贴一篇或多篇文献的标题＋摘要（多篇之间用一行 ==== 分隔）"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn small ghost" onclick="addPaste()">添加为文献条目</button>
+        <button class="btn small ghost" onclick="document.getElementById('pasteText').value=''">清空输入</button>
+      </div>
+
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <div>
+          <span class="muted">清单条目：</span><strong id="countN">0</strong><span class="muted"> 篇　</span>
+          <span class="muted">预计费用：</span><strong id="estCost">¥0.00</strong><span class="muted">（演示估算：0.15 元/篇 × 条目数）</span>
+        </div>
+        <button class="btn small ghost" onclick="clearList()">清除清单</button>
+      </div>
+      <div class="notice" style="display:block">扫描版 PDF 需 OCR 处理：<span class="tag demo">演示版，未实现（MVP v0.2）</span>　题录+摘要导入（知网/EndNote 导出）：<span class="tag demo">演示版，未实现（MVP v0.2）</span></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnAnalyze" onclick="startAnalyze()">开始分析</button>
+      <button class="btn ghost" onclick="go('page-home')">返回首页</button>
+      <button class="btn ghost" onclick="go('page-error')">模拟：无 API 凭据</button>
+    </div>
+    <p class="muted">正式版中若未配置大模型 API 凭据，点击「开始分析」会给出中文配置指引——本原型可在右侧按钮预览该异常路径。</p>
+  </section>
+
+  <!-- ================= 进度页 ================= -->
+  <section id="page-progress" class="page">
+    <h2>分析进行中…</h2>
+    <div class="notice demo">演示版：以下进度为模拟动画，正式版（MVP）将按真实解析与模型调用推进。</div>
+    <div class="card">
+      <div class="step" id="st1"><span class="dot"></span><div><strong>解析文献</strong><div class="muted" id="st1t">等待开始…</div></div></div>
+      <div id="parseSteps"></div>
+      <div class="step" id="st2"><span class="dot"></span><div><strong>逐篇提取</strong>（研究问题、方法、结论、未解决问题）<div class="muted" id="st2t">等待开始…</div></div></div>
+      <div class="step" id="st3"><span class="dot"></span><div><strong>合成报告</strong>（主题地图 → 缺口清单 → 选题建议 → 研究设计）<div class="muted" id="st3t">等待开始…</div></div></div>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="muted" id="progressPct">0%</p>
+    </div>
+    <div class="card" id="doneCard" style="display:none">
+      <p><span class="tag ok">分析完成</span>　本次共解析 <strong id="doneN">0</strong> 篇，跳过失败 <strong id="doneF">0</strong> 篇（标黄）。</p>
+      <button class="btn" onclick="setRepCount();go('page-report')">查看报告</button>
+      <button class="btn ghost" onclick="go('page-upload')">返回上传页</button>
+    </div>
+  </section>
+
+  <!-- ================= 报告页 ================= -->
+  <section id="page-report" class="page">
+    <div class="notice">结论边界声明：本报告仅基于用户提供的 <strong id="repN">30</strong> 篇文献，不代表该领域全部研究；文中「该批文献未覆盖」表示这批文献中没有涉及，不等同于学界无人研究。</div>
+    <div class="notice demo">演示版：以下报告为演示数据（虚构文献），用于展示界面结构；真实内容将在 MVP 阶段由模型生成并逐条附原文摘录。</div>
+
+    <h2>① 选题建议（3–5 条，可直接粘贴进开题报告）</h2>
+    <div class="card">
+      <p><strong>选题 1：</strong>基于多模态融合的课堂参与度自动评估方法研究</p>
+      <p class="muted">支撑文献：<span class="cite">[P03]</span><span class="cite">[P07]</span><span class="cite">[P12]</span>；可能的创新点：将语音与姿态双模态与参与度标签对齐，区别于单模态研究。</p>
+      <div class="row"><button class="btn small" onclick="copyTopic(this)">复制选题段</button><span class="copy-note" style="display:none">已复制 ✓</span></div>
+    </div>
+    <div class="card">
+      <p><strong>选题 2：</strong>低资源语言机器翻译中的跨语种迁移策略研究</p>
+      <p class="muted">支撑文献：<span class="cite">[P05]</span><span class="cite">[P15]</span>；可能的创新点：提出面向低资源语对的课程式迁移框架。</p>
+      <div class="row"><button class="btn small" onclick="copyTopic(this)">复制选题段</button><span class="copy-note" style="display:none">已复制 ✓</span></div>
+    </div>
+    <div class="card">
+      <p><strong>选题 3：</strong>面向长尾分布的少样本图像识别方法研究</p>
+      <p class="muted">支撑文献：<span class="cite">[P08]</span><span class="cite">[P11]</span><span class="cite">[P20]</span>；可能的创新点：结合数据增强与重加权，缓解尾部类过拟合。</p>
+      <div class="row"><button class="btn small" onclick="copyTopic(this)">复制选题段</button><span class="copy-note" style="display:none">已复制 ✓</span></div>
+    </div>
+
+    <h2>② 研究主题地图（文本大纲）</h2>
+    <div class="card">
+      <ul style="margin-left:20px;font-size:14px">
+        <li><strong>主题 A：教育智能</strong>（12 篇）
+          <ul><li>子问题 A1：课堂行为识别与参与度评估（5 篇）</li>
+              <li>子问题 A2：学习分析中的多模态数据融合（7 篇）</li></ul></li>
+        <li><strong>主题 B：机器翻译</strong>（9 篇）
+          <ul><li>子问题 B1：低资源语言建模（4 篇）</li>
+              <li>子问题 B2：跨语种迁移学习（5 篇）</li></ul></li>
+        <li><strong>主题 C：计算机视觉</strong>（9 篇）
+          <ul><li>子问题 C1：长尾分布识别（6 篇）</li>
+              <li>子问题 C2：少样本学习（3 篇）</li></ul></li>
+      </ul>
+    </div>
+
+    <h2>③ 研究缺口清单（每条可展开证据）</h2>
+    <div class="card">
+      <div class="gap" id="gap1">
+        <div class="gap-head" onclick="toggleGap('gap1')">缺口 1：课堂参与度评估中，语音与姿态双模态融合的公开数据集与基线方法，该批文献未覆盖 <span class="tag demo">展开证据 ▾</span></div>
+        <div class="gap-body">
+          <table>
+            <tr><th>涉及该问题的文献</th><th>未涉及该问题的文献</th></tr>
+            <tr><td><span class="cite">[P03]</span> 单模态语音参与度识别（2023）<br><span class="cite">[P07]</span> 姿态特征提取综述（2022）</td>
+                <td><span class="cite">[P01]</span><span class="cite">[P02]</span><span class="cite">[P12]</span> 等 10 篇：均为单模态或未涉及数据集构建</td></tr>
+          </table>
+          <p class="muted">原文摘录（演示）：[P03] 第 5.2 节：「…limitation：本工作仅使用语音模态，多模态融合留待后续研究。」</p>
+        </div>
+      </div>
+      <div class="gap" id="gap2">
+        <div class="gap-head" onclick="toggleGap('gap2')">缺口 2：低资源语对上的课程式迁移训练策略，该批文献未覆盖 <span class="tag demo">展开证据 ▾</span></div>
+        <div class="gap-body">
+          <table>
+            <tr><th>涉及该问题的文献</th><th>未涉及该问题的文献</th></tr>
+            <tr><td><span class="cite">[P05]</span> 跨语种迁移综述（2024）</td>
+                <td><span class="cite">[P15]</span> 及该主题其余 7 篇：迁移对象均为高资源语对</td></tr>
+          </table>
+          <p class="muted">原文摘录（演示）：[P05] 第 7 节：「…course-based transfer for low-resource pairs remains unexplored。」</p>
+        </div>
+      </div>
+      <div class="gap" id="gap3">
+        <div class="gap-head" onclick="toggleGap('gap3')">缺口 3：长尾识别中「增强+重加权」组合策略的系统性对比，该批文献未覆盖 <span class="tag demo">展开证据 ▾</span></div>
+        <div class="gap-body">
+          <table>
+            <tr><th>涉及该问题的文献</th><th>未涉及该问题的文献</th></tr>
+            <tr><td><span class="cite">[P08]</span> 数据增强方法（2023）<br><span class="cite">[P11]</span> 重加权损失函数（2023）</td>
+                <td><span class="cite">[P20]</span> 等 6 篇：未对两类方法做组合消融</td></tr>
+          </table>
+          <p class="muted">原文摘录（演示）：[P11] 第 6.1 节：「…combination with augmentation is out of scope of this paper。」</p>
+        </div>
+      </div>
+    </div>
+
+    <h2>④ 研究设计建议</h2>
+    <div class="card">
+      <p><strong>对应选题 1：</strong>研究方法：双模态特征对齐＋分类头微调；数据来源：公开课堂录播数据集（自建标注子集）；可行性：设备门槛低，标注工作量可控。</p>
+      <p><strong>对应选题 2：</strong>研究方法：课程式迁移训练＋小样本微调；数据来源：低资源语对公开平行语料；可行性：训练成本中等，需 GPU。</p>
+      <p><strong>对应选题 3：</strong>研究方法：增强+重加权组合消融实验；数据来源：长尾基准（CIFAR-LT 等）；可行性：高，复现成本低。</p>
+    </div>
+
+    <div class="card">
+      <p><span class="muted">本次分析费用：</span><strong>¥3.42</strong><span class="muted">（演示数据；正式版按 API 用量计费，上限 10 元/次）</span></p>
+      <div class="row">
+        <button class="btn small" onclick="alert('演示版，未实现（MVP v0.2 将支持导出 Markdown/Word）')">导出 Markdown</button>
+        <button class="btn small" onclick="alert('演示版，未实现（MVP v0.2 将支持导出 Markdown/Word）')">导出 Word</button>
+        <span class="tag demo">演示版，未实现</span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" onclick="go('page-upload')">重新分析</button>
+      <button class="btn ghost" onclick="go('page-home')">返回首页</button>
+    </div>
+  </section>
+
+  <!-- ================= 异常路径：无凭据 ================= -->
+  <section id="page-error" class="page">
+    <h2>未检测到大模型 API 凭据</h2>
+    <div class="card">
+      <p><span class="tag err">错误</span>　分析未能开始：本机未配置 Anthropic API 凭据。</p>
+      <h3>解决方法（二选一）</h3>
+      <p>① 设置环境变量：在终端执行 <span class="kbd">$env:ANTHROPIC_API_KEY="sk-ant-…"</span> 后重启服务；<br>
+         ② 或执行 <span class="kbd">ant auth login</span> 完成登录后重启服务。</p>
+      <p class="muted">配置完成后回到上传页重新点击「开始分析」。</p>
+      <div class="row">
+        <button class="btn" onclick="go('page-upload')">返回上传页</button>
+        <button class="btn ghost" onclick="go('page-home')">返回首页</button>
+      </div>
+    </div>
+    <div class="notice demo">演示版：本页为异常路径演示；在真实 MVP 中，同样的中文指引会在点击「开始分析」时出现。</div>
+  </section>
+
+  <div class="foot">文献缺口与选题助手 · 交互原型（演示版）｜依据《04-PRD.md》v0.1 制作｜所有未实现功能均标注「演示版，未实现」</div>
+</div>
+
+<script>
+  var files = [];           // {name,size,failed}
+  var pasteCount = 0;
+  var COST_PER = 0.15;
+
+  function go(id){
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- 上传页 ---------- */
+  function onFilesPicked(input){
+    var picked = Array.prototype.slice.call(input.files||[]);
+    picked.forEach(function(f){
+      files.push({name:f.name, size:f.size, failed:false});
+    });
+    renderList(); input.value='';
+  }
+  function addPaste(){
+    var t = document.getElementById('pasteText').value.trim();
+    if(!t) return;
+    pasteCount++;
+    files.push({name:'粘贴文本 '+pasteCount+'（'+Math.min(t.length,30)+' 字…）', size:null, failed:false});
+    document.getElementById('pasteText').value='';
+    renderList();
+  }
+  function renderList(){
+    var box = document.getElementById('fileList');
+    var note = document.getElementById('parseNote');
+    var n = 0;
+    var html = '';
+    files.forEach(function(f,i){
+      if(f.failed) return;
+      n++;
+      var sz = f.size==null ? '' : ' · '+(f.size/1024/1024).toFixed(2)+' MB';
+      html += '<div class="list-item"><span>'+i+'. '+f.name+sz+'</span><button class="btn small ghost" onclick="removeFile('+i+')">移除</button></div>';
+    });
+    box.innerHTML = html;
+    note.style.display = files.length ? 'block' : 'none';
+    document.getElementById('countN').textContent = n;
+    document.getElementById('estCost').textContent = '¥'+(n*COST_PER).toFixed(2);
+    document.getElementById('btnAnalyze').disabled = files.length === 0;
+  }
+  function removeFile(i){ files.splice(i,1); renderList(); }
+  function clearList(){ files=[]; pasteCount=0; renderList(); }
+
+  function fillDemoFiles(){
+    files = [
+      {name:'课堂参与度识别综述.pdf', size:2.4*1024*1024, failed:false},
+      {name:'扫描版论文（无文字层）.pdf', size:8.1*1024*1024, failed:false},
+      {name:'低资源机器翻译进展.pdf', size:1.9*1024*1024, failed:false},
+      {name:'长尾分布识别方法.pdf', size:3.3*1024*1024, failed:false},
+      {name:'多模态学习分析.pdf', size:2.1*1024*1024, failed:false}
+    ];
+    renderList();
+  }
+
+  /* ---------- 进度页（演示动画） ---------- */
+  function startAnalyze(){
+    go('page-progress');
+    document.getElementById('doneCard').style.display='none';
+    document.getElementById('bar').style.width='0';
+    document.getElementById('progressPct').textContent='0%';
+    ['st1','st2','st3'].forEach(function(id){
+      var el=document.getElementById(id);
+      el.classList.remove('done','active'); el.classList.add('active');
+    });
+    document.getElementById('st1t').textContent='解析中…';
+    document.getElementById('st2t').textContent='等待开始…';
+    document.getElementById('st3t').textContent='等待开始…';
+    var parseBox = document.getElementById('parseSteps');
+    parseBox.innerHTML='';
+    var visible = files.filter(function(f){return !f.failed;});
+    var failedOne = false;
+    visible.forEach(function(f,i){
+      var div=document.createElement('div');
+      div.className='step'; div.id='ps'+i;
+      div.innerHTML='<span class="dot"></span><div>'+f.name+'<div class="muted">待解析</div></div>';
+      parseBox.appendChild(div);
+    });
+
+    var i=0, pct=0;
+    var timer=setInterval(function(){
+      var step=document.getElementById('ps'+i);
+      if(step){
+        var f=visible[i];
+        var isFail = !failedOne && f.name.indexOf('扫描版')>=0;
+        if(isFail){
+          failedOne=true; f.failed=true;
+          step.classList.add('fail');
+          step.querySelector('.muted').textContent='解析失败：扫描版 PDF 无文字层，需要 OCR（MVP v0.2）——已标黄跳过';
+        }else{
+          step.classList.remove('active'); step.classList.add('done');
+          step.querySelector('.muted').textContent='解析成功';
+        }
+      }
+      i++;
+      if(i<=visible.length){
+        pct=Math.min(30, Math.round(i/visible.length*30));
+      }else if(i<=visible.length+3){
+        document.getElementById('st1').classList.remove('active'); document.getElementById('st1').classList.add('done');
+        document.getElementById('st1t').textContent='完成：解析 '+visible.length+' 篇，失败 1 篇（标黄跳过）';
+        document.getElementById('st2').classList.add('active');
+        document.getElementById('st2t').textContent='提取中 '+Math.min(i-visible.length,3)+'/3…（演示动画）';
+        pct=30+Math.min(30,(i-visible.length)*10);
+      }else if(i===visible.length+4){
+        document.getElementById('st2').classList.remove('active'); document.getElementById('st2').classList.add('done');
+        document.getElementById('st2t').textContent='完成（演示数据）';
+        document.getElementById('st3').classList.add('active');
+        document.getElementById('st3t').textContent='合成中…（演示动画）';
+        pct=70;
+      }else{
+        document.getElementById('st3').classList.remove('active'); document.getElementById('st3').classList.add('done');
+        document.getElementById('st3t').textContent='完成（演示数据）';
+        pct=100;
+        clearInterval(timer);
+        var fCount=visible.filter(function(x){return !x.failed;}).length;
+        document.getElementById('doneN').textContent=fCount;
+        document.getElementById('doneF').textContent=visible.filter(function(x){return x.failed;}).length;
+        document.getElementById('doneCard').style.display='block';
+      }
+      document.getElementById('bar').style.width=pct+'%';
+      document.getElementById('progressPct').textContent=pct+'%';
+    }, 650);
+  }
+
+  /* ---------- 报告页 ---------- */
+  function toggleGap(id){
+    var g=document.getElementById(id);
+    g.classList.toggle('open');
+    var t=g.querySelector('.gap-head .tag');
+    t.textContent = g.classList.contains('open') ? '收起证据 ▴' : '展开证据 ▾';
+  }
+  function copyTopic(btn){
+    var card=btn.closest('.card');
+    var txt=card.querySelector('p').textContent + '\n' + card.querySelector('p.muted').textContent;
+    var done=function(){
+      var note=card.querySelector('.copy-note');
+      note.style.display='inline';
+      setTimeout(function(){note.style.display='none';},2000);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(function(){fallbackCopy(txt);done();});
+    }else{ fallbackCopy(txt); done(); }
+  }
+  function setRepCount(mode){
+    var c = files.filter(function(f){return !f.failed;}).length;
+    document.getElementById('repN').textContent = (mode==='demo' || c===0) ? '30（示例报告）' : c+'（本次分析）';
+  }
+  function fallbackCopy(txt){
+    var ta=document.createElement('textarea'); ta.value=txt;
+    document.body.appendChild(ta); ta.select();
+    try{document.execCommand('copy');}catch(e){}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
